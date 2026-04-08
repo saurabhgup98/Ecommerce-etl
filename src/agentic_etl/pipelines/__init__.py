@@ -1,0 +1,1 @@
+"""ETL pipelines (ingest → SQLite)."""

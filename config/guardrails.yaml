@@ -1,0 +1,20 @@
+# Agentic ETL guardrails — see docs/AGENTIC_ETL_ECOMMERCE_ARCHITECTURE.md §11
+
+llm:
+  model: "gpt-4o-mini"
+  max_steps: 8
+  max_tokens: 4096
+
+automation:
+  min_confidence_auto_fix: 0.82
+  allow_tools:
+    - remap_column
+    - quarantine_rows
+    - rerun_etl_date
+    - dedupe_by_key
+    - escalate
+  dry_run: false
+
+paths:
+  sqlite_path: "data/warehouse/pipeline.db"
+  raw_root: "data/raw"

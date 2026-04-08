@@ -1,0 +1,109 @@
+Metadata-Version: 2.4
+Name: agentic-etl-ecommerce
+Version: 0.1.0
+Summary: Self-healing agentic ETL demo (e-commerce synthetic data)
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: pandas>=2.2
+Requires-Dist: pandera>=0.22
+Requires-Dist: pydantic>=2.6
+Requires-Dist: typer>=0.12
+Requires-Dist: pyyaml>=6.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: ruff>=0.4; extra == "dev"
+
+# Agentic Self-Healing E-Commerce ETL
+
+project: daily batch ETL with data quality checks and an agent that diagnoses failures and applies whitelisted repairs.
+
+## Canonical specification
+
+All scope, stack, phases, and non-goals are defined here:
+
+[`../AGENTIC_ETL_ECOMMERCE_ARCHITECTURE.md`](../AGENTIC_ETL_ECOMMERCE_ARCHITECTURE.md)
+
+## Status
+
+- **Step 1:** Project scaffold
+- **Step 2:** Pandera schemas, synthetic CSV generator, ETL → SQLite (`generate-data`, `run-etl`)
+- **Step 3:** Incidents on validation failure, F1 inject (`inject-f1`)
+- **Step 4:** Rule-based self-heal via `run-etl-repair` (reads `config/guardrails.yaml`): **F1** `remap_column`, **F3** `dedupe_by_key`, **F2** `quarantine_rows`, all followed by `rerun_etl_date`. **F4** (missing folder) escalates only.
+- **Step 5:** CLI `inject-f2`, `inject-f3`, `inject-f4` (F4 requires `--yes`).
+- Next: LLM/LangGraph agent, richer `incidents` / `audit_events`, demo script, metrics
+
+## Quick start
+
+```bash
+cd hiring-projects/agentic-etl-ecommerce
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+
+# From this directory (so config/guardrails.yaml resolves):
+etl-demo generate-data 2026-04-01
+etl-demo run-etl 2026-04-01
+```
+
+**Data quality:** [Pandera](https://pandera.readthedocs.io/) validates raw CSVs before load (`src/agentic_etl/quality/`).
+
+## Test F1 repair (manual)
+
+Still from `hiring-projects/agentic-etl-ecommerce`:
+
+```bash
+etl-demo generate-data 2026-04-20
+etl-demo inject-f1 2026-04-20
+etl-demo run-etl 2026-04-20
+```
+
+Expect exit code **1** and `[FAIL] orders`.
+
+Then:
+
+```bash
+etl-demo run-etl-repair 2026-04-20
+```
+
+Expect **exit code 0**, a failing **First run**, a passing **Second run**, and `Loaded: {...}`.
+
+**Dry run (no CSV changes):** set `automation.dry_run: true` in `config/guardrails.yaml`, run `run-etl-repair` again; restore `dry_run: false` after testing.
+
+## Test F2 / F3 repair (manual)
+
+```bash
+etl-demo generate-data 2026-04-21
+etl-demo inject-f3 2026-04-21
+etl-demo run-etl-repair 2026-04-21
+```
+
+```bash
+etl-demo generate-data 2026-04-22
+etl-demo inject-f2 2026-04-22
+etl-demo run-etl-repair 2026-04-22
+```
+
+(`inject-f2` accepts `--ratio` and `--seed`.)
+
+## Test F4 escalate (manual)
+
+```bash
+etl-demo generate-data 2026-04-23
+etl-demo inject-f4 2026-04-23 --yes
+etl-demo run-etl-repair 2026-04-23
+```
+
+Expect repair command to exit **1** and a message about missing folder / F4.
+
+## Automated checks
+
+```bash
+pytest -q
+ruff check src tests
+```
+
+## Configuration
+
+Copy `.env.example` to `.env` when you add LLM keys (later steps).
+
+Guardrails: `config/guardrails.yaml`.

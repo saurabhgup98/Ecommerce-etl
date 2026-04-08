@@ -1,0 +1,15 @@
+{
+  "load_date": "2026-04-20",
+  "dataset": "orders",
+  "status": "open",
+  "error_count": 2,
+  "details_json": [
+    {
+      "message": "column 'total_amount' not in dataframe. Columns in dataframe: ['order_id', 'customer_id', 'order_ts', 'status', 'amount_total', 'currency']",
+      "column": "total_amount",
+      "check": null,
+      "reason_code": "schema_component_missing"
+    }
+  ],
+  "notes": "Example incident payload shape after Pandera validation failure (F1-style rename)."
+}
